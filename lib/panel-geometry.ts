@@ -11,6 +11,7 @@ import type { GeneratedSceneSolid } from "./scene-geometry"
 import { createFaceFromVertices, createVertex } from "./step-brep-utils"
 import { getPillGeometry, rotatePoint } from "./pill-geometry"
 import { getOvalHolePoints } from "./oval-hole-geometry"
+import { getPanelRectCutoutRing } from "./get-panel-rect-cutout-ring"
 import { isThroughVia } from "./is-through-via"
 
 const SEGMENTS = 64
@@ -72,13 +73,15 @@ export function generatePanelSolids({
         cuts.push([circle(item.center.x, item.center.y, item.radius)])
       else if (item.shape === "rect")
         cuts.push([
-          rectangle(
-            item.center.x,
-            item.center.y,
-            item.width,
-            item.height,
-            item.rotation ?? 0,
-          ),
+          item.corner_radius && item.corner_radius > 0
+            ? getPanelRectCutoutRing(item)
+            : rectangle(
+                item.center.x,
+                item.center.y,
+                item.width,
+                item.height,
+                item.rotation ?? 0,
+              ),
         ])
       else throw new Error("Unsupported panel cutout shape")
     }
