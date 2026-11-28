@@ -1,4 +1,5 @@
 import type { CircuitJson } from "circuit-json"
+import { doesBoardIntersectCutout } from "./does-board-intersect-cutout"
 import { isThroughVia } from "./is-through-via"
 
 type Board = Extract<CircuitJson[number], { type: "pcb_board" }>
@@ -26,14 +27,18 @@ export function selectBoardGeometry(
       )
     })
     if (owners.length === 0) {
-      const { x, y } = getReferencePoint(item)
-      owners = boards.filter((board) => {
-        if (board.outline?.length) return pointInOutline(x, y, board.outline)
-        return (
-          Math.abs(x - board.center.x) <= (board.width ?? NaN) / 2 &&
-          Math.abs(y - board.center.y) <= (board.height ?? NaN) / 2
-        )
-      })
+      if (item.type === "pcb_cutout" && item.shape !== "path") {
+        owners = boards.filter((board) => doesBoardIntersectCutout(board, item))
+      } else {
+        const { x, y } = getReferencePoint(item)
+        owners = boards.filter((board) => {
+          if (board.outline?.length) return pointInOutline(x, y, board.outline)
+          return (
+            Math.abs(x - board.center.x) <= (board.width ?? NaN) / 2 &&
+            Math.abs(y - board.center.y) <= (board.height ?? NaN) / 2
+          )
+        })
+      }
     }
     if (owners.length !== 1)
       throw new Error(
