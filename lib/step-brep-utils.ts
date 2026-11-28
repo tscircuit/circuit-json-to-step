@@ -89,16 +89,13 @@ export function createFaceFromVertices(
   let nx = 0,
     ny = 0,
     nz = 0
-  // Clipped boundary loops may start with several collinear vertices.
-  for (const vertex of vertices.slice(2)) {
-    const point = vertex.resolve(repo).pnt.resolve(repo)
-    const vx = point.x - p1.x,
-      vy = point.y - p1.y,
-      vz = point.z - p1.z
-    nx = uy * vz - uz * vy
-    ny = uz * vx - ux * vz
-    nz = ux * vy - uy * vx
-    if (nx * nx + ny * ny + nz * nz > 1e-20) break
+  for (let index = 0; index < vertices.length; index++) {
+    const currentPoint = vertices[index]!.resolve(repo).pnt.resolve(repo)
+    const nextPoint =
+      vertices[(index + 1) % vertices.length]!.resolve(repo).pnt.resolve(repo)
+    nx += (currentPoint.y - nextPoint.y) * (currentPoint.z + nextPoint.z)
+    ny += (currentPoint.z - nextPoint.z) * (currentPoint.x + nextPoint.x)
+    nz += (currentPoint.x - nextPoint.x) * (currentPoint.y + nextPoint.y)
   }
   const normalLength = Math.sqrt(nx * nx + ny * ny + nz * nz)
   const normal =
