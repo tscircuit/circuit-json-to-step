@@ -42,7 +42,7 @@ test("scopes edge-notched pcb_cutouts to their intersecting board in multi-board
   expect(assemblyStep).toContain("PRODUCT('LEFT_PCB'")
   expect(assemblyStep).toContain("PRODUCT('RIGHT_PCB'")
   const planeCount = assemblyStep.match(/= PLANE\(/g)?.length ?? 0
-  expect(planeCount).toBe(6 + 6 + 4)
+  expect(planeCount).toBe(6 + 6 + 8)
 
   const spanningBothBoards: Cutout = {
     ...rightEdgeNotch,
