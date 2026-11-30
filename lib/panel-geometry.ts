@@ -12,6 +12,8 @@ import { createFaceFromVertices, createVertex } from "./step-brep-utils"
 import { getPillGeometry, rotatePoint } from "./pill-geometry"
 import { getOvalHolePoints } from "./oval-hole-geometry"
 import { isThroughVia } from "./is-through-via"
+import { expandPathCutout } from "./path-cutout/expandPathCutout"
+import { getExpandedCutoutRing } from "./path-cutout/getExpandedCutoutRing"
 
 const SEGMENTS = 64
 type Point = [number, number]
@@ -80,7 +82,14 @@ export function generatePanelSolids({
             item.rotation ?? 0,
           ),
         ])
-      else throw new Error("Unsupported panel cutout shape")
+      else if (item.shape === "path") {
+        for (const expanded of expandPathCutout(item)) {
+          const ring = getExpandedCutoutRing(expanded)
+          if (ring && ring.length >= 3) {
+            cuts.push([ring])
+          }
+        }
+      } else throw new Error("Unsupported panel cutout shape")
     }
   }
   const polygons = cuts.length
