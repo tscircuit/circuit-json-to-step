@@ -164,6 +164,7 @@ export async function circuitJsonToStep(
         panel?.thickness ??
         boards[0]?.thickness ??
         1.6,
+      boardThicknessOverride: options.boardThickness,
       includeExternalMeshes: options.includeExternalMeshes ?? true,
     })
   }

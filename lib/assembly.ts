@@ -33,6 +33,8 @@ import {
 import { generateComponentMeshes } from "./mesh-generation"
 import { generatePanelSolids } from "./panel-geometry"
 import type { GeneratedSceneSolid } from "./scene-geometry"
+import { createExtrudedPrismSolid } from "./stiffener/create-extruded-prism-solid"
+import { resolveStiffenerEntries } from "./stiffener/resolve-stiffener-entries"
 import { readStepFile } from "./step-model-merger/read-step-file"
 import { transformStepGeometry } from "./transform-step-geometry"
 import {
@@ -55,12 +57,14 @@ export async function circuitJsonToAssemblyStep(
     pcbSteps = [],
     fsMap,
     boardThickness = 1.6,
+    boardThicknessOverride,
     includeExternalMeshes = true,
   }: {
     productName?: string
     pcbSteps?: { id: string; name: string; stepText: string }[]
     fsMap?: Record<string, string>
     boardThickness?: number
+    boardThicknessOverride?: number
     includeExternalMeshes?: boolean
   } = {},
 ): Promise<string> {
@@ -259,6 +263,26 @@ export async function circuitJsonToAssemblyStep(
       panel.pcb_panel_id,
       "PCB Panel",
       PCB_SUBSTRATE_COLOR_RGB,
+    )
+  }
+
+  for (const stiffener of resolveStiffenerEntries({
+    circuitJson,
+    fallbackBoardThickness: boardThickness,
+    boardThicknessOverride,
+  })) {
+    const stiffenerSolid = createExtrudedPrismSolid({
+      repo,
+      outline: stiffener.outline,
+      bottomZ: stiffener.bottomZ,
+      topZ: stiffener.topZ,
+      name: stiffener.name,
+    })
+    addGeneratedChild(
+      [stiffenerSolid],
+      stiffener.id,
+      stiffener.name,
+      stiffener.color,
     )
   }
 
