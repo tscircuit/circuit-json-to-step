@@ -15,6 +15,7 @@ import {
   VertexPoint,
 } from "stepts"
 import { createLineEdge } from "./pill-geometry"
+import { expandPathCutout } from "./path-cutout/expandPathCutout"
 
 export interface CutoutHoleGeometry {
   bottomLoop: Ref<EdgeLoop>
@@ -145,12 +146,18 @@ function getRectSegments(cutout: any): BoundarySegment[] {
 
 /**
  * Counter-clockwise boundary of a `pcb_cutout`, or null for shapes this module
- * doesn't build (circle is handled as a cylindrical hole, path isn't emitted by
- * anything in tscircuit yet).
+ * doesn't build (circle is handled as a cylindrical hole; multi-slot path
+ * cutouts are expanded into individual slots by `applyCutoutsToBoardOutline`).
  */
 export function getCutoutBoundarySegments(
   cutout: any,
 ): BoundarySegment[] | null {
+  if (cutout.shape === "path") {
+    const expanded = expandPathCutout(cutout)
+    if (expanded.length !== 1) return null
+    return getCutoutBoundarySegments(expanded[0])
+  }
+
   if (cutout.shape === "rect") {
     const segments = getRectSegments(cutout)
     // A zero-width or zero-height rect collapses to a pair of collinear
@@ -389,7 +396,10 @@ export function applyCutoutsToBoardOutline({
   const boardPolygon = [outline.map((p): [number, number] => [p.x, p.y])]
   const internalCutouts: any[] = []
   const edgeCutoutRings: Ring[] = []
-  for (const cutout of cutouts) {
+  const expandedCutouts = cutouts.flatMap((cutout) =>
+    cutout.shape === "path" ? expandPathCutout(cutout) : [cutout],
+  )
+  for (const cutout of expandedCutouts) {
     const ring = getCutoutRing(cutout)
     if (!ring) continue
     if (polygonClipping.difference([ring], boardPolygon).length === 0) {
