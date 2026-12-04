@@ -189,7 +189,10 @@ export async function circuitJsonToStep(
   const boardCenterY = pcbBoard?.center?.y ?? 0
   const halfBoardThickness = boardThickness / 2
 
-  if (!boardWidth || !boardHeight) {
+  const outline = pcbBoard?.outline
+  const hasOutline = Array.isArray(outline) && outline.length >= 3
+
+  if (!hasOutline && (!boardWidth || !boardHeight)) {
     throw new Error(
       "Board dimensions not found. Either provide boardWidth and boardHeight in options, or include a pcb_board in the circuit JSON with width and height properties.",
     )
@@ -260,10 +263,9 @@ export async function circuitJsonToStep(
   )
 
   // Create board vertices based on outline or rectangular shape
-  const outline = pcbBoard?.outline
   let boardOutline: { x: number; y: number }[]
 
-  if (outline && Array.isArray(outline) && outline.length >= 3) {
+  if (hasOutline) {
     // Circuit JSON outline points are already in world coordinates.
     // Filter out duplicate consecutive vertices (including first/last wrap-around)
     const cleanedOutline: { x: number; y: number }[] = []
@@ -288,8 +290,8 @@ export async function circuitJsonToStep(
     boardOutline = cleanedOutline
   } else {
     // Fall back to rectangular shape centered at (boardCenterX, boardCenterY)
-    const halfWidth = boardWidth / 2
-    const halfHeight = boardHeight / 2
+    const halfWidth = boardWidth! / 2
+    const halfHeight = boardHeight! / 2
     boardOutline = [
       { x: boardCenterX - halfWidth, y: boardCenterY - halfHeight },
       { x: boardCenterX + halfWidth, y: boardCenterY - halfHeight },
