@@ -57,6 +57,7 @@ import { isThroughVia } from "./is-through-via"
 import {
   applyCutoutsToBoardOutline,
   createHoleGeometryFromSegments,
+  ensureCounterClockwise,
   getCutoutBoundarySegments,
 } from "./cutout-geometry"
 
@@ -285,7 +286,9 @@ export async function circuitJsonToStep(
       )
     }
 
-    boardOutline = cleanedOutline
+    // Top/bottom loop orientation and side-wall outward normals assume a CCW
+    // outline viewed from +Z.
+    boardOutline = ensureCounterClockwise(cleanedOutline)
   } else {
     // Fall back to rectangular shape centered at (boardCenterX, boardCenterY)
     const halfWidth = boardWidth / 2
