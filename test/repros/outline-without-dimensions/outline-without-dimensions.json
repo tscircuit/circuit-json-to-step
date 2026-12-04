@@ -1,0 +1,27 @@
+[
+  {
+    "type": "pcb_board",
+    "pcb_board_id": "pcb_board_outline_only",
+    "center": { "x": 15, "y": 10 },
+    "thickness": 1.6,
+    "num_layers": 2,
+    "material": "fr4",
+    "shape": "polygon",
+    "outline": [
+      { "x": 0, "y": 0 },
+      { "x": 30, "y": 0 },
+      { "x": 30, "y": 12 },
+      { "x": 18, "y": 12 },
+      { "x": 18, "y": 20 },
+      { "x": 0, "y": 20 }
+    ]
+  },
+  {
+    "type": "pcb_hole",
+    "pcb_hole_id": "pcb_hole_0",
+    "hole_shape": "circle",
+    "hole_diameter": 3.2,
+    "x": 6,
+    "y": 6
+  }
+]
