@@ -54,6 +54,18 @@ function segmentEnd(segment: BoundarySegment): Point {
   }
 }
 
+/** Return polygon vertices wound counter-clockwise when viewed from +Z. */
+export function ensureCounterClockwise(points: Point[]): Point[] {
+  let signedArea = 0
+  for (let index = 0; index < points.length; index++) {
+    const current = points[index]!
+    const next = points[(index + 1) % points.length]!
+    signedArea += current.x * next.y - next.x * current.y
+  }
+
+  return signedArea < 0 ? [...points].reverse() : points
+}
+
 /** Counter-clockwise corner points of a polygon cutout, or null if degenerate. */
 function getPolygonPoints(points: Point[]): Point[] | null {
   const cleaned = points.filter((point, index) => {
@@ -62,14 +74,7 @@ function getPolygonPoints(points: Point[]): Point[] | null {
   })
   if (cleaned.length < 3) return null
 
-  let signedArea = 0
-  for (let index = 0; index < cleaned.length; index++) {
-    const current = cleaned[index]!
-    const next = cleaned[(index + 1) % cleaned.length]!
-    signedArea += current.x * next.y - next.x * current.y
-  }
-
-  return signedArea < 0 ? cleaned.reverse() : cleaned
+  return ensureCounterClockwise(cleaned)
 }
 
 /**
@@ -386,7 +391,8 @@ export function applyCutoutsToBoardOutline({
   outline: Point[]
   cutouts: any[]
 }): { outline: Point[]; internalCutouts: any[] } {
-  const boardPolygon = [outline.map((p): [number, number] => [p.x, p.y])]
+  const ccwOutline = ensureCounterClockwise(outline)
+  const boardPolygon = [ccwOutline.map((p): [number, number] => [p.x, p.y])]
   const internalCutouts: any[] = []
   const edgeCutoutRings: Ring[] = []
   for (const cutout of cutouts) {
@@ -398,7 +404,8 @@ export function applyCutoutsToBoardOutline({
       edgeCutoutRings.push(ring)
     }
   }
-  if (edgeCutoutRings.length === 0) return { outline, internalCutouts }
+  if (edgeCutoutRings.length === 0)
+    return { outline: ccwOutline, internalCutouts }
 
   const clipped = polygonClipping.difference(
     boardPolygon,
@@ -415,10 +422,12 @@ export function applyCutoutsToBoardOutline({
   const largest = clipped
     .map((polygon) => polygon[0]!)
     .sort((a, b) => ringArea(b) - ringArea(a))[0]
-  if (!largest) return { outline, internalCutouts }
+  if (!largest) return { outline: ccwOutline, internalCutouts }
   // polygon-clipping closes rings by repeating the first point.
   return {
-    outline: largest.slice(0, -1).map(([x, y]) => ({ x, y })),
+    outline: ensureCounterClockwise(
+      largest.slice(0, -1).map(([x, y]) => ({ x, y })),
+    ),
     internalCutouts,
   }
 }
