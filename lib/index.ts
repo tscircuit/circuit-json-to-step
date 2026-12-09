@@ -84,6 +84,54 @@ type RuntimeHole = Hole & {
   hole_ccw_rotation?: number
 }
 
+/** Diameter of a hole whose drill is a round cylinder, or undefined. */
+function getCircularDrillDiameter(hole: RuntimeHole): number | undefined {
+  const holeShape = hole.hole_shape ?? hole.shape
+  if (holeShape === "circle" || holeShape === "circular_hole_with_rect_pad") {
+    return hole.hole_diameter
+  }
+  // A pill or plated oval drill with equal sides is a round drill.
+  const isRoundPillDrill =
+    (holeShape === "pill" ||
+      holeShape === "rotated_pill" ||
+      (holeShape === "oval" && hole.type === "pcb_plated_hole")) &&
+    "hole_width" in hole &&
+    "hole_height" in hole &&
+    hole.hole_width === hole.hole_height
+  return isRoundPillDrill ? hole.hole_width : undefined
+}
+
+/** Whether a circle lies inside the outline without touching its edges. */
+function isCircleInsideOutline(
+  center: { x: number; y: number },
+  radius: number,
+  outline: { x: number; y: number }[],
+): boolean {
+  let inside = false
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const a = outline[i]!
+    const b = outline[j]!
+    if (
+      a.y > center.y !== b.y > center.y &&
+      center.x < ((b.x - a.x) * (center.y - a.y)) / (b.y - a.y) + a.x
+    )
+      inside = !inside
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const t = Math.max(
+      0,
+      Math.min(
+        1,
+        ((center.x - a.x) * dx + (center.y - a.y) * dy) /
+          (dx * dx + dy * dy || 1),
+      ),
+    )
+    if (Math.hypot(a.x + t * dx - center.x, a.y + t * dy - center.y) <= radius)
+      return false
+  }
+  return inside
+}
+
 export interface CircuitJsonToStepOptions {
   /** Export one STEP file. Defaults to the complete assembly, including all PCBs and parts. Explicit "pcb" retains PCB-only behavior. */
   exportMode?: "pcb" | "assembly"
@@ -298,8 +346,42 @@ export async function circuitJsonToStep(
     ]
   }
 
-  const { outline: cutBoardOutline, internalCutouts } =
-    applyCutoutsToBoardOutline({ outline: boardOutline, cutouts })
+  // A round drill that crosses the board edge (a castellated hole) cannot be
+  // an inner bound, as its loop would cross the outer one. Classify drills
+  // with the cutouts, so an edge drill notches the outline like an edge cutout.
+  // Drills clearly inside the board skip the polygon clipping.
+  const drillCutouts = new Map<object, object>()
+  for (const drill of [...holes, ...throughVias]) {
+    const diameter =
+      drill.type === "pcb_via"
+        ? drill.hole_diameter
+        : getCircularDrillDiameter(drill)
+    if (diameter === undefined) continue
+    const offsetX = "hole_offset_x" in drill ? (drill.hole_offset_x ?? 0) : 0
+    const offsetY = "hole_offset_y" in drill ? (drill.hole_offset_y ?? 0) : 0
+    const center = {
+      x: getHoleCoordinate(drill.x) + offsetX,
+      y: getHoleCoordinate(drill.y) + offsetY,
+    }
+    const radius = diameter / 2
+    if (isCircleInsideOutline(center, radius, boardOutline)) continue
+    drillCutouts.set(drill, { shape: "circle", center, radius })
+  }
+  const edgeDrillCutouts = new Set(drillCutouts.values())
+  const { outline: cutBoardOutline, internalCutouts: internalBoundaries } =
+    applyCutoutsToBoardOutline({
+      outline: boardOutline,
+      cutouts: [...cutouts, ...edgeDrillCutouts],
+    })
+  const internalCutouts = internalBoundaries.filter(
+    (cutout) => !edgeDrillCutouts.has(cutout),
+  )
+  const internalBoundarySet = new Set(internalBoundaries)
+  // Drills cut into the board edge, or entirely off the board, get no walls.
+  const isInternalDrill = (drill: object) => {
+    const cutout = drillCutouts.get(drill)
+    return cutout === undefined || internalBoundarySet.has(cutout)
+  }
 
   const createOutlineVertices = (z: number) =>
     cutBoardOutline.map((point) =>
@@ -387,23 +469,12 @@ export async function circuitJsonToStep(
   const sharedHoleGeometries: SharedHoleGeometry[] = []
   for (const hole of holes) {
     const holeShape = hole.hole_shape ?? hole.shape
-    const isRoundPillDrill =
-      (holeShape === "pill" ||
-        holeShape === "rotated_pill" ||
-        (holeShape === "oval" && hole.type === "pcb_plated_hole")) &&
-      "hole_width" in hole &&
-      "hole_height" in hole &&
-      hole.hole_width === hole.hole_height
-    if (
-      holeShape === "circle" ||
-      holeShape === "circular_hole_with_rect_pad" ||
-      isRoundPillDrill
-    ) {
+    const circularDrillDiameter = getCircularDrillDiameter(hole)
+    if (circularDrillDiameter !== undefined) {
+      if (!isInternalDrill(hole)) continue
       const circularGeometry = createCircularHoleGeometry({
         repo,
-        hole: isRoundPillDrill
-          ? { ...hole, hole_diameter: hole.hole_width }
-          : hole,
+        hole: { ...hole, hole_diameter: circularDrillDiameter },
         zMin: -halfBoardThickness,
         zMax: halfBoardThickness,
         zDir,
@@ -459,6 +530,7 @@ export async function circuitJsonToStep(
 
   // Through vias are round drills; blind and buried vias were filtered out.
   for (const via of throughVias) {
+    if (!isInternalDrill(via)) continue
     const circularGeometry = createCircularHoleGeometry({
       repo,
       hole: via,
