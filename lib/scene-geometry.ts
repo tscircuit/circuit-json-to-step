@@ -35,10 +35,26 @@ export type GeneratedSceneSolid = {
   styleTargets: Ref<Entity>[]
 }
 
+/**
+ * Rotate a point the way circuit-json-to-gltf rotates a scene box mesh, so
+ * STEP and glTF exports agree. Scene Y is the board normal: its rotation is
+ * the component's PCB heading and is applied first, with the sign that makes
+ * a positive CAD rotation.z counterclockwise once the scene's Y and Z axes
+ * are swapped back to STEP coordinates.
+ */
 export function rotatePoint3(point: Point3, rotation?: Rotation3): Point3 {
   if (!rotation) return point
 
   let { x, y, z } = point
+
+  if (rotation.y) {
+    const cos = Math.cos(rotation.y)
+    const sin = Math.sin(rotation.y)
+    const nextX = x * cos - z * sin
+    const nextZ = x * sin + z * cos
+    x = nextX
+    z = nextZ
+  }
 
   if (rotation.x) {
     const cos = Math.cos(rotation.x)
@@ -46,15 +62,6 @@ export function rotatePoint3(point: Point3, rotation?: Rotation3): Point3 {
     const nextY = y * cos - z * sin
     const nextZ = y * sin + z * cos
     y = nextY
-    z = nextZ
-  }
-
-  if (rotation.y) {
-    const cos = Math.cos(rotation.y)
-    const sin = Math.sin(rotation.y)
-    const nextX = x * cos + z * sin
-    const nextZ = -x * sin + z * cos
-    x = nextX
     z = nextZ
   }
 
