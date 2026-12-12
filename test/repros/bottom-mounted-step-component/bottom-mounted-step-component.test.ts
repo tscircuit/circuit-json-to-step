@@ -11,7 +11,7 @@ import circuitJson from "./bottom-mounted-step-component.json"
 //     cadModel={{ stepUrl: "./body.step" }} />
 // </board>
 
-test("repro: bottom-mounted STEP component appears above the PCB", async () => {
+test("bottom-mounted STEP component sits below the PCB", async () => {
   const body = jscadToStep({
     type: "colorize",
     color: [1, 0.4, 0],
@@ -28,8 +28,11 @@ test("repro: bottom-mounted STEP component appears above the PCB", async () => {
   expect(imported.success).toBe(true)
   expect(imported.meshes.map((mesh) => mesh.name)).toEqual(["PCB", "U1"])
 
-  // U1 should sit below the PCB (Z = -3.8 to -0.8 mm).
-  // The current export puts it at Z = -0.8 to +2.2 mm, protruding above it.
+  const positions = imported.meshes[1].attributes.position.array
+  const z = positions.filter((_, index) => index % 3 === 2)
+  expect(Math.min(...z)).toBeCloseTo(-3.8)
+  expect(Math.max(...z)).toBeCloseTo(-0.8)
+
   await expect(step).toMatchStepSnapshot(
     import.meta.path,
     "bottom-mounted-step-component",

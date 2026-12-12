@@ -390,7 +390,10 @@ function adjustTransformForPlacement(
     const offsetZ = targetZ
     if (normalizedLayer === "bottom") {
       transform.translation.z = -maxZ + offsetZ
-      transform.rotation.x = normalizeDegrees(transform.rotation.x + 180)
+      // The bounds already include the CAD rotation from core.
+      if (maxZ > THROUGH_HOLE_Z_TOLERANCE) {
+        transform.rotation.x = normalizeDegrees(transform.rotation.x + 180)
+      }
     } else {
       transform.translation.z = halfThickness - minZ + offsetZ
     }
