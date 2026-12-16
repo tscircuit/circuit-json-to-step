@@ -27,13 +27,7 @@ export function selectBoardGeometry(
     })
     if (owners.length === 0) {
       const { x, y } = getReferencePoint(item)
-      owners = boards.filter((board) => {
-        if (board.outline?.length) return pointInOutline(x, y, board.outline)
-        return (
-          Math.abs(x - board.center.x) <= (board.width ?? NaN) / 2 &&
-          Math.abs(y - board.center.y) <= (board.height ?? NaN) / 2
-        )
-      })
+      owners = boards.filter((board) => pointInBoard(x, y, board))
     }
     if (owners.length !== 1)
       throw new Error(
@@ -41,6 +35,14 @@ export function selectBoardGeometry(
       )
     return owners[0] === selected
   })
+}
+
+export function pointInBoard(x: number, y: number, board: Board): boolean {
+  if (board.outline?.length) return pointInOutline(x, y, board.outline)
+  return (
+    Math.abs(x - board.center.x) <= (board.width ?? Number.NaN) / 2 &&
+    Math.abs(y - board.center.y) <= (board.height ?? Number.NaN) / 2
+  )
 }
 
 function pointInOutline(

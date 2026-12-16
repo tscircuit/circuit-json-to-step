@@ -32,6 +32,7 @@ import {
 } from "./step-model-merger"
 import { generateComponentMeshes } from "./mesh-generation"
 import { generatePanelSolids } from "./panel-geometry"
+import { pointInBoard } from "./select-board-geometry"
 import type { GeneratedSceneSolid } from "./scene-geometry"
 import { readStepFile } from "./step-model-merger/read-step-file"
 import { transformStepGeometry } from "./transform-step-geometry"
@@ -472,21 +473,33 @@ export async function circuitJsonToAssemblyStep(
   function thicknessForComponents(componentJson: CircuitJson) {
     const boards = circuitJson.filter((item) => item.type === "pcb_board")
     if (boards.length <= 1) return boardThickness
+    if (
+      new Set(boards.map((board) => board.thickness ?? boardThickness)).size ===
+      1
+    ) {
+      return boards[0]!.thickness ?? boardThickness
+    }
     const component = componentJson.find(
       (item) => item.type === "pcb_component",
     )
     if (!component) return boardThickness
     const record = component as unknown as Record<string, unknown>
-    const matches = boards.filter((board) => {
+    let matches = boards.filter((board) => {
       const boardRecord = board as unknown as Record<string, unknown>
       return (
-        record.subcircuit_id &&
-        record.subcircuit_id === boardRecord.subcircuit_id
+        (Boolean(record.positioned_relative_to_pcb_board_id) &&
+          record.positioned_relative_to_pcb_board_id === board.pcb_board_id) ||
+        ["pcb_board_id", "pcb_group_id", "subcircuit_id"].some(
+          (key) => record[key] && record[key] === boardRecord[key],
+        )
       )
     })
+    if (matches.length === 0 && component.center) {
+      matches = boards.filter((board) =>
+        pointInBoard(component.center.x, component.center.y, board),
+      )
+    }
     if (matches.length === 1) return matches[0]!.thickness ?? boardThickness
-    if (new Set(boards.map((board) => board.thickness)).size === 1)
-      return boards[0]!.thickness ?? boardThickness
     throw new Error(
       "Cannot determine PCB thickness for a component in a multi-board assembly",
     )
