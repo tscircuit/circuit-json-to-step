@@ -304,7 +304,9 @@ export function createArcSegment({
 
   return {
     kind: "arc",
-    edge: repo.add(new EdgeCurve("", startVertex, endVertex, circle, false)),
+    // Circle has -Z axis, so sameSense = true traverses clockwise in XY,
+    // matching top-face hole winding and inward-pointing hole wall normals.
+    edge: repo.add(new EdgeCurve("", startVertex, endVertex, circle, true)),
     start: startVertex,
     end: endVertex,
     centerX: center.x,
@@ -337,6 +339,7 @@ function createPillBoundarySegments({
   const getVertex = createVertexCache(repo, z)
 
   if (isHorizontal) {
+    // Traverse clockwise around the opening: right arc -> bottom line -> left arc -> top line.
     return [
       createArcSegment({
         repo,
@@ -344,8 +347,8 @@ function createPillBoundarySegments({
         centerY,
         z,
         radius,
-        startAngle: -Math.PI / 2,
-        endAngle: Math.PI / 2,
+        startAngle: Math.PI / 2,
+        endAngle: -Math.PI / 2,
         ccwRotationRadians,
         rotationCenterX: centerX,
         rotationCenterY: centerY,
@@ -375,8 +378,8 @@ function createPillBoundarySegments({
         centerY,
         z,
         radius,
-        startAngle: Math.PI / 2,
-        endAngle: (3 * Math.PI) / 2,
+        startAngle: -Math.PI / 2,
+        endAngle: Math.PI / 2,
         ccwRotationRadians,
         rotationCenterX: centerX,
         rotationCenterY: centerY,
@@ -403,42 +406,12 @@ function createPillBoundarySegments({
     ]
   }
 
+  // Traverse clockwise around the opening: bottom arc -> left line -> top arc -> right line.
   return [
     createArcSegment({
       repo,
       centerX,
       centerY: centerY - capOffset,
-      z,
-      radius,
-      startAngle: Math.PI,
-      endAngle: 0,
-      ccwRotationRadians,
-      rotationCenterX: centerX,
-      rotationCenterY: centerY,
-      getVertex,
-    }),
-    createLineSegment({
-      repo,
-      start: rotatePoint({
-        x: centerX + radius,
-        y: centerY - capOffset,
-        centerX,
-        centerY,
-        ccwRotationRadians,
-      }),
-      end: rotatePoint({
-        x: centerX + radius,
-        y: centerY + capOffset,
-        centerX,
-        centerY,
-        ccwRotationRadians,
-      }),
-      getVertex,
-    }),
-    createArcSegment({
-      repo,
-      centerX,
-      centerY: centerY + capOffset,
       z,
       radius,
       startAngle: 0,
@@ -452,13 +425,44 @@ function createPillBoundarySegments({
       repo,
       start: rotatePoint({
         x: centerX - radius,
-        y: centerY + capOffset,
+        y: centerY - capOffset,
         centerX,
         centerY,
         ccwRotationRadians,
       }),
       end: rotatePoint({
         x: centerX - radius,
+        y: centerY + capOffset,
+        centerX,
+        centerY,
+        ccwRotationRadians,
+      }),
+      getVertex,
+    }),
+    createArcSegment({
+      repo,
+      centerX,
+      centerY: centerY + capOffset,
+      z,
+      radius,
+      startAngle: Math.PI,
+      endAngle: 0,
+      ccwRotationRadians,
+      rotationCenterX: centerX,
+      rotationCenterY: centerY,
+      getVertex,
+    }),
+    createLineSegment({
+      repo,
+      start: rotatePoint({
+        x: centerX + radius,
+        y: centerY + capOffset,
+        centerX,
+        centerY,
+        ccwRotationRadians,
+      }),
+      end: rotatePoint({
+        x: centerX + radius,
         y: centerY - capOffset,
         centerX,
         centerY,
@@ -510,7 +514,11 @@ export function createPillHoleGeometry({
 }): PillHoleGeometry {
   const bottomSegments = createPillBoundarySegments({ repo, hole, z: zMin })
   const topSegments = createPillBoundarySegments({ repo, hole, z: zMax })
-  const bottomLoop = createLoopFromSegments({ repo, segments: bottomSegments })
+  const bottomLoop = createLoopFromSegments({
+    repo,
+    segments: bottomSegments,
+    reversed: true,
+  })
   const topLoop = createLoopFromSegments({ repo, segments: topSegments })
   const wallFaces = createWallFaces({
     repo,
