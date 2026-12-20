@@ -1,0 +1,15 @@
+[
+  {
+    "type": "pcb_board",
+    "pcb_board_id": "pcb_board_0",
+    "center": {
+      "x": 0,
+      "y": 0
+    },
+    "width": 10,
+    "height": 8,
+    "thickness": 1.6,
+    "num_layers": 2,
+    "material": "fr4"
+  }
+]
