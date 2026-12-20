@@ -335,10 +335,10 @@ export function createHoleGeometryFromSegments({
   return { bottomLoop, topLoop, wallFaces }
 }
 
-const ARC_SEGMENTS_PER_QUARTER = 8
+const ARC_SEGMENTS_PER_QUARTER = 32
 
 /** Counter-clockwise polygon approximating a cutout, for 2D clipping. */
-function getCutoutRing(cutout: any): Ring | null {
+export function getCutoutRing(cutout: any): Ring | null {
   if (cutout.shape === "circle") {
     if (!(cutout.radius > 0)) return null
     const count = ARC_SEGMENTS_PER_QUARTER * 4

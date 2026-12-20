@@ -59,6 +59,11 @@ import {
   createHoleGeometryFromSegments,
   getCutoutBoundarySegments,
 } from "./cutout-geometry"
+import {
+  buildBoardSolidsFromDifference,
+  getOpeningRing,
+  openingsNeedUnion,
+} from "./board-geometry"
 
 type Hole = Extract<
   CircuitJson[number],
@@ -301,186 +306,202 @@ export async function circuitJsonToStep(
   const { outline: cutBoardOutline, internalCutouts } =
     applyCutoutsToBoardOutline({ outline: boardOutline, cutouts })
 
-  const createOutlineVertices = (z: number) =>
-    cutBoardOutline.map((point) =>
-      repo.add(
-        new VertexPoint(
-          "",
-          repo.add(new CartesianPoint("", point.x, point.y, z)),
-        ),
-      ),
-    )
-  const bottomVertices = createOutlineVertices(-halfBoardThickness)
-  const topVertices = createOutlineVertices(halfBoardThickness)
-
-  // Create board edges
-  const bottomEdges: Ref<EdgeCurve>[] = []
-  const topEdges: Ref<EdgeCurve>[] = []
-  const verticalEdges: Ref<EdgeCurve>[] = []
-
-  // Bottom edges (connect vertices in a loop)
-  for (let i = 0; i < bottomVertices.length; i++) {
-    const v1 = bottomVertices[i]!
-    const v2 = bottomVertices[(i + 1) % bottomVertices.length]!
-    bottomEdges.push(createLineEdge({ repo, v1, v2 }))
-  }
-
-  // Top edges (connect vertices in a loop)
-  for (let i = 0; i < topVertices.length; i++) {
-    const v1 = topVertices[i]!
-    const v2 = topVertices[(i + 1) % topVertices.length]!
-    topEdges.push(createLineEdge({ repo, v1, v2 }))
-  }
-
-  // Vertical edges (connect bottom to top)
-  for (let i = 0; i < bottomVertices.length; i++) {
-    verticalEdges.push(
-      createLineEdge({
-        repo,
-        v1: bottomVertices[i]!,
-        v2: topVertices[i]!,
-      }),
-    )
-  }
-
-  const origin = repo.add(new CartesianPoint("", 0, 0, -halfBoardThickness))
-  const xDir = repo.add(new Direction("", 1, 0, 0))
-  const zDir = repo.add(new Direction("", 0, 0, 1))
-
-  // Bottom face (z=-boardThickness/2, normal pointing down)
-  const bottomFrame = repo.add(
-    new Axis2Placement3D(
-      "",
-      origin,
-      repo.add(new Direction("", 0, 0, -1)),
-      xDir,
-    ),
+  // Per-opening face bounds cross when openings overlap each other or
+  // the outline, and OCCT then triangulates the top/bottom faces
+  // across the intersection, removing the wrong volume. Those boards
+  // are rebuilt from a 2D difference (see board-geometry.ts); boards
+  // whose openings are all separate and internal keep the native
+  // circular/arc geometry below.
+  const outlineRing = cutBoardOutline.map((point): [number, number] => [
+    point.x,
+    point.y,
+  ])
+  const openingRings = [...holes, ...throughVias, ...internalCutouts].flatMap(
+    (opening) => {
+      const ring = getOpeningRing(opening)
+      return ring ? [ring] : []
+    },
   )
-  const bottomPlane = repo.add(new Plane("", bottomFrame))
-  const bottomLoop = repo.add(
-    new EdgeLoop(
-      "",
-      [...bottomEdges]
-        .reverse()
-        .map((edge) => repo.add(new OrientedEdge("", edge, false))),
-    ),
-  )
+  const useDifferencePath = openingsNeedUnion(outlineRing, openingRings)
 
-  // Top face (z=boardThickness/2, normal pointing up)
-  const topOrigin = repo.add(new CartesianPoint("", 0, 0, halfBoardThickness))
-  const topFrame = repo.add(new Axis2Placement3D("", topOrigin, zDir, xDir))
-  const topPlane = repo.add(new Plane("", topFrame))
-  const topLoop = repo.add(
-    new EdgeLoop(
-      "",
-      topEdges.map((edge) => repo.add(new OrientedEdge("", edge, true))),
-    ),
-  )
-
-  function getHoleCoordinate(
-    coordinate: number | { value: number } | undefined,
-  ): number {
-    if (typeof coordinate === "number") return coordinate
-    return coordinate?.value ?? 0
-  }
-
-  const sharedHoleGeometries: SharedHoleGeometry[] = []
-  for (const hole of holes) {
-    const holeShape = hole.hole_shape ?? hole.shape
-    const isRoundPillDrill =
-      (holeShape === "pill" ||
-        holeShape === "rotated_pill" ||
-        (holeShape === "oval" && hole.type === "pcb_plated_hole")) &&
-      "hole_width" in hole &&
-      "hole_height" in hole &&
-      hole.hole_width === hole.hole_height
-    if (
-      holeShape === "circle" ||
-      holeShape === "circular_hole_with_rect_pad" ||
-      isRoundPillDrill
-    ) {
-      const circularGeometry = createCircularHoleGeometry({
-        repo,
-        hole: isRoundPillDrill
-          ? { ...hole, hole_diameter: hole.hole_width }
-          : hole,
-        zMin: -halfBoardThickness,
-        zMax: halfBoardThickness,
-        zDir,
-      })
-      if (circularGeometry) {
-        sharedHoleGeometries.push(circularGeometry)
-      }
-    } else if (hole.type === "pcb_hole" && hole.hole_shape === "rect") {
-      sharedHoleGeometries.push(
-        createRectangularHoleGeometry({
-          repo,
-          hole,
-          zMin: -halfBoardThickness,
-          zMax: halfBoardThickness,
-        }),
-      )
-    } else if (hole.type === "pcb_hole" && hole.hole_shape === "oval") {
-      sharedHoleGeometries.push(
-        createHoleGeometryFromSegments({
-          repo,
-          segments: getCutoutBoundarySegments({
-            shape: "polygon",
-            points: getOvalHolePoints(hole),
-          })!,
-          zMin: -halfBoardThickness,
-          zMax: halfBoardThickness,
-        }),
-      )
-    } else if (holeShape === "rotated_pill" || holeShape === "pill") {
-      sharedHoleGeometries.push(
-        createPillHoleGeometry({
-          repo,
-          hole,
-          zMin: -halfBoardThickness,
-          zMax: halfBoardThickness,
-          zDir,
-        }),
-      )
-    } else if (holeShape === "oval" && hole.type === "pcb_plated_hole") {
-      // pcb_plated_hole with shape "oval" has no hole_shape, so it reaches here
-      // on `shape` alone. Non-plated ovals are ellipses, handled above.
-      sharedHoleGeometries.push(
-        createPillHoleGeometry({
-          repo,
-          hole,
-          zMin: -halfBoardThickness,
-          zMax: halfBoardThickness,
-          zDir,
-        }),
-      )
-    }
-  }
-
-  // Through vias are round drills; blind and buried vias were filtered out.
-  for (const via of throughVias) {
-    const circularGeometry = createCircularHoleGeometry({
+  let allFaces: Ref<AdvancedFace>[]
+  let boardSolids: Ref<ManifoldSolidBrep>[]
+  if (useDifferencePath) {
+    const built = buildBoardSolidsFromDifference({
       repo,
-      hole: via,
+      outline: outlineRing,
+      rings: openingRings,
       zMin: -halfBoardThickness,
       zMax: halfBoardThickness,
-      zDir,
+      name: productName,
     })
-    if (circularGeometry) {
-      sharedHoleGeometries.push(circularGeometry)
+    if (built.solids.length === 0) {
+      throw new Error("Board openings cover the entire board outline")
     }
-  }
+    allFaces = built.faces
+    boardSolids = built.solids
+  } else {
+    const createOutlineVertices = (z: number) =>
+      cutBoardOutline.map((point) =>
+        repo.add(
+          new VertexPoint(
+            "",
+            repo.add(new CartesianPoint("", point.x, point.y, z)),
+          ),
+        ),
+      )
+    const bottomVertices = createOutlineVertices(-halfBoardThickness)
+    const topVertices = createOutlineVertices(halfBoardThickness)
 
-  // pcb_cutouts remove board material just like holes do
-  for (const cutout of internalCutouts) {
-    if (cutout.shape === "circle") {
+    // Create board edges
+    const bottomEdges: Ref<EdgeCurve>[] = []
+    const topEdges: Ref<EdgeCurve>[] = []
+    const verticalEdges: Ref<EdgeCurve>[] = []
+
+    // Bottom edges (connect vertices in a loop)
+    for (let i = 0; i < bottomVertices.length; i++) {
+      const v1 = bottomVertices[i]!
+      const v2 = bottomVertices[(i + 1) % bottomVertices.length]!
+      bottomEdges.push(createLineEdge({ repo, v1, v2 }))
+    }
+
+    // Top edges (connect vertices in a loop)
+    for (let i = 0; i < topVertices.length; i++) {
+      const v1 = topVertices[i]!
+      const v2 = topVertices[(i + 1) % topVertices.length]!
+      topEdges.push(createLineEdge({ repo, v1, v2 }))
+    }
+
+    // Vertical edges (connect bottom to top)
+    for (let i = 0; i < bottomVertices.length; i++) {
+      verticalEdges.push(
+        createLineEdge({
+          repo,
+          v1: bottomVertices[i]!,
+          v2: topVertices[i]!,
+        }),
+      )
+    }
+
+    const origin = repo.add(new CartesianPoint("", 0, 0, -halfBoardThickness))
+    const xDir = repo.add(new Direction("", 1, 0, 0))
+    const zDir = repo.add(new Direction("", 0, 0, 1))
+
+    // Bottom face (z=-boardThickness/2, normal pointing down)
+    const bottomFrame = repo.add(
+      new Axis2Placement3D(
+        "",
+        origin,
+        repo.add(new Direction("", 0, 0, -1)),
+        xDir,
+      ),
+    )
+    const bottomPlane = repo.add(new Plane("", bottomFrame))
+    const bottomLoop = repo.add(
+      new EdgeLoop(
+        "",
+        [...bottomEdges]
+          .reverse()
+          .map((edge) => repo.add(new OrientedEdge("", edge, false))),
+      ),
+    )
+
+    // Top face (z=boardThickness/2, normal pointing up)
+    const topOrigin = repo.add(new CartesianPoint("", 0, 0, halfBoardThickness))
+    const topFrame = repo.add(new Axis2Placement3D("", topOrigin, zDir, xDir))
+    const topPlane = repo.add(new Plane("", topFrame))
+    const topLoop = repo.add(
+      new EdgeLoop(
+        "",
+        topEdges.map((edge) => repo.add(new OrientedEdge("", edge, true))),
+      ),
+    )
+
+    function getHoleCoordinate(
+      coordinate: number | { value: number } | undefined,
+    ): number {
+      if (typeof coordinate === "number") return coordinate
+      return coordinate?.value ?? 0
+    }
+
+    const sharedHoleGeometries: SharedHoleGeometry[] = []
+    for (const hole of holes) {
+      const holeShape = hole.hole_shape ?? hole.shape
+      const isRoundPillDrill =
+        (holeShape === "pill" ||
+          holeShape === "rotated_pill" ||
+          (holeShape === "oval" && hole.type === "pcb_plated_hole")) &&
+        "hole_width" in hole &&
+        "hole_height" in hole &&
+        hole.hole_width === hole.hole_height
+      if (
+        holeShape === "circle" ||
+        holeShape === "circular_hole_with_rect_pad" ||
+        isRoundPillDrill
+      ) {
+        const circularGeometry = createCircularHoleGeometry({
+          repo,
+          hole: isRoundPillDrill
+            ? { ...hole, hole_diameter: hole.hole_width }
+            : hole,
+          zMin: -halfBoardThickness,
+          zMax: halfBoardThickness,
+          zDir,
+        })
+        if (circularGeometry) {
+          sharedHoleGeometries.push(circularGeometry)
+        }
+      } else if (hole.type === "pcb_hole" && hole.hole_shape === "rect") {
+        sharedHoleGeometries.push(
+          createRectangularHoleGeometry({
+            repo,
+            hole,
+            zMin: -halfBoardThickness,
+            zMax: halfBoardThickness,
+          }),
+        )
+      } else if (hole.type === "pcb_hole" && hole.hole_shape === "oval") {
+        sharedHoleGeometries.push(
+          createHoleGeometryFromSegments({
+            repo,
+            segments: getCutoutBoundarySegments({
+              shape: "polygon",
+              points: getOvalHolePoints(hole),
+            })!,
+            zMin: -halfBoardThickness,
+            zMax: halfBoardThickness,
+          }),
+        )
+      } else if (holeShape === "rotated_pill" || holeShape === "pill") {
+        sharedHoleGeometries.push(
+          createPillHoleGeometry({
+            repo,
+            hole,
+            zMin: -halfBoardThickness,
+            zMax: halfBoardThickness,
+            zDir,
+          }),
+        )
+      } else if (holeShape === "oval" && hole.type === "pcb_plated_hole") {
+        // pcb_plated_hole with shape "oval" has no hole_shape, so it reaches here
+        // on `shape` alone. Non-plated ovals are ellipses, handled above.
+        sharedHoleGeometries.push(
+          createPillHoleGeometry({
+            repo,
+            hole,
+            zMin: -halfBoardThickness,
+            zMax: halfBoardThickness,
+            zDir,
+          }),
+        )
+      }
+    }
+
+    // Through vias are round drills; blind and buried vias were filtered out.
+    for (const via of throughVias) {
       const circularGeometry = createCircularHoleGeometry({
         repo,
-        hole: {
-          x: cutout.center.x,
-          y: cutout.center.y,
-          hole_diameter: cutout.radius * 2,
-        },
+        hole: via,
         zMin: -halfBoardThickness,
         zMax: halfBoardThickness,
         zDir,
@@ -488,102 +509,130 @@ export async function circuitJsonToStep(
       if (circularGeometry) {
         sharedHoleGeometries.push(circularGeometry)
       }
-      continue
     }
-    const segments = getCutoutBoundarySegments(cutout)
-    if (segments?.length) {
-      sharedHoleGeometries.push(
-        createHoleGeometryFromSegments({
+
+    // pcb_cutouts remove board material just like holes do
+    for (const cutout of internalCutouts) {
+      if (cutout.shape === "circle") {
+        const circularGeometry = createCircularHoleGeometry({
           repo,
-          segments,
+          hole: {
+            x: cutout.center.x,
+            y: cutout.center.y,
+            hole_diameter: cutout.radius * 2,
+          },
           zMin: -halfBoardThickness,
           zMax: halfBoardThickness,
-        }),
+          zDir,
+        })
+        if (circularGeometry) {
+          sharedHoleGeometries.push(circularGeometry)
+        }
+        continue
+      }
+      const segments = getCutoutBoundarySegments(cutout)
+      if (segments?.length) {
+        sharedHoleGeometries.push(
+          createHoleGeometryFromSegments({
+            repo,
+            segments,
+            zMin: -halfBoardThickness,
+            zMax: halfBoardThickness,
+          }),
+        )
+      }
+    }
+
+    // Create holes in bottom and top faces from the shared boundary loops.
+    const bottomHoleLoops: Ref<FaceBound>[] = []
+    const topHoleLoops: Ref<FaceBound>[] = []
+    for (const holeGeometry of sharedHoleGeometries) {
+      bottomHoleLoops.push(
+        repo.add(new FaceBound("", holeGeometry.bottomLoop, true)),
       )
+      topHoleLoops.push(repo.add(new FaceBound("", holeGeometry.topLoop, true)))
     }
-  }
 
-  // Create holes in bottom and top faces from the shared boundary loops.
-  const bottomHoleLoops: Ref<FaceBound>[] = []
-  const topHoleLoops: Ref<FaceBound>[] = []
-  for (const holeGeometry of sharedHoleGeometries) {
-    bottomHoleLoops.push(
-      repo.add(new FaceBound("", holeGeometry.bottomLoop, true)),
-    )
-    topHoleLoops.push(repo.add(new FaceBound("", holeGeometry.topLoop, true)))
-  }
-
-  const bottomFace = repo.add(
-    new AdvancedFace(
-      "",
-      [repo.add(new FaceOuterBound("", bottomLoop, true)), ...bottomHoleLoops],
-      bottomPlane,
-      true,
-    ),
-  )
-
-  const topFace = repo.add(
-    new AdvancedFace(
-      "",
-      [repo.add(new FaceOuterBound("", topLoop, true)), ...topHoleLoops],
-      topPlane,
-      true,
-    ),
-  )
-
-  const holeCylindricalFaces: Ref<AdvancedFace>[] = []
-  for (const holeGeometry of sharedHoleGeometries) {
-    holeCylindricalFaces.push(...holeGeometry.wallFaces)
-  }
-
-  // Create side faces (one for each edge of the outline)
-  const sideFaces: Ref<AdvancedFace>[] = []
-  for (let i = 0; i < bottomEdges.length; i++) {
-    const nextI = (i + 1) % bottomEdges.length
-
-    // Get points for this side face
-    const bottomV1Pnt = bottomVertices[i]!.resolve(repo).pnt
-    const bottomV2Pnt = bottomVertices[nextI]!.resolve(repo).pnt
-    const bottomV1 = bottomV1Pnt.resolve(repo)
-    const bottomV2 = bottomV2Pnt.resolve(repo)
-
-    // Calculate edge direction and outward normal
-    const edgeDir = {
-      x: bottomV2.x - bottomV1.x,
-      y: bottomV2.y - bottomV1.y,
-      z: -halfBoardThickness,
-    }
-    // Normal is perpendicular (rotate 90 degrees clockwise in XY plane for outward facing)
-    const normalDir = repo.add(new Direction("", edgeDir.y, -edgeDir.x, 0))
-
-    // Reference direction along the edge
-    const refDir = repo.add(new Direction("", edgeDir.x, edgeDir.y, 0))
-
-    const sideFrame = repo.add(
-      new Axis2Placement3D("", bottomV1Pnt, normalDir, refDir),
-    )
-    const sidePlane = repo.add(new Plane("", sideFrame))
-    const sideLoop = repo.add(
-      new EdgeLoop("", [
-        repo.add(new OrientedEdge("", bottomEdges[i]!, true)),
-        repo.add(new OrientedEdge("", verticalEdges[nextI]!, true)),
-        repo.add(new OrientedEdge("", topEdges[i]!, false)),
-        repo.add(new OrientedEdge("", verticalEdges[i]!, false)),
-      ]),
-    )
-    const sideFace = repo.add(
+    const bottomFace = repo.add(
       new AdvancedFace(
         "",
-        [repo.add(new FaceOuterBound("", sideLoop, true))],
-        sidePlane,
+        [
+          repo.add(new FaceOuterBound("", bottomLoop, true)),
+          ...bottomHoleLoops,
+        ],
+        bottomPlane,
         true,
       ),
     )
-    sideFaces.push(sideFace)
+
+    const topFace = repo.add(
+      new AdvancedFace(
+        "",
+        [repo.add(new FaceOuterBound("", topLoop, true)), ...topHoleLoops],
+        topPlane,
+        true,
+      ),
+    )
+
+    const holeCylindricalFaces: Ref<AdvancedFace>[] = []
+    for (const holeGeometry of sharedHoleGeometries) {
+      holeCylindricalFaces.push(...holeGeometry.wallFaces)
+    }
+
+    // Create side faces (one for each edge of the outline)
+    const sideFaces: Ref<AdvancedFace>[] = []
+    for (let i = 0; i < bottomEdges.length; i++) {
+      const nextI = (i + 1) % bottomEdges.length
+
+      // Get points for this side face
+      const bottomV1Pnt = bottomVertices[i]!.resolve(repo).pnt
+      const bottomV2Pnt = bottomVertices[nextI]!.resolve(repo).pnt
+      const bottomV1 = bottomV1Pnt.resolve(repo)
+      const bottomV2 = bottomV2Pnt.resolve(repo)
+
+      // Calculate edge direction and outward normal
+      const edgeDir = {
+        x: bottomV2.x - bottomV1.x,
+        y: bottomV2.y - bottomV1.y,
+        z: -halfBoardThickness,
+      }
+      // Normal is perpendicular (rotate 90 degrees clockwise in XY plane for outward facing)
+      const normalDir = repo.add(new Direction("", edgeDir.y, -edgeDir.x, 0))
+
+      // Reference direction along the edge
+      const refDir = repo.add(new Direction("", edgeDir.x, edgeDir.y, 0))
+
+      const sideFrame = repo.add(
+        new Axis2Placement3D("", bottomV1Pnt, normalDir, refDir),
+      )
+      const sidePlane = repo.add(new Plane("", sideFrame))
+      const sideLoop = repo.add(
+        new EdgeLoop("", [
+          repo.add(new OrientedEdge("", bottomEdges[i]!, true)),
+          repo.add(new OrientedEdge("", verticalEdges[nextI]!, true)),
+          repo.add(new OrientedEdge("", topEdges[i]!, false)),
+          repo.add(new OrientedEdge("", verticalEdges[i]!, false)),
+        ]),
+      )
+      const sideFace = repo.add(
+        new AdvancedFace(
+          "",
+          [repo.add(new FaceOuterBound("", sideLoop, true))],
+          sidePlane,
+          true,
+        ),
+      )
+      sideFaces.push(sideFace)
+    }
+
+    // Collect all faces
+    allFaces = [bottomFace, topFace, ...sideFaces, ...holeCylindricalFaces]
+
+    // Create closed shell and solid
+    const shell = repo.add(new ClosedShell("", allFaces))
+    boardSolids = [repo.add(new ManifoldSolidBrep(productName, shell))]
   }
 
-  // Collect all faces
-  const allFaces = [bottomFace, topFace, ...sideFaces, ...holeCylindricalFaces]
   const styleCache = createStyleCache()
   const boardStyledItems = createStyledItems(repo, {
     itemRefs: allFaces,
@@ -591,12 +640,8 @@ export async function circuitJsonToStep(
     styleCache,
   })
 
-  // Create closed shell and solid
-  const shell = repo.add(new ClosedShell("", allFaces))
-  const solid = repo.add(new ManifoldSolidBrep(productName, shell))
-
   // Array to hold all solids (board + optional components)
-  const allSolids: Ref<Entity>[] = [solid]
+  const allSolids: Ref<Entity>[] = [...boardSolids]
   const componentStyledItems: Ref<StyledItem>[] = []
   const solidsWithIntrinsicFaceStyles = new Set<string>()
 
@@ -710,8 +755,9 @@ export async function circuitJsonToStep(
     ...componentStyledItems,
   ]
 
+  const boardSolidIds = new Set(boardSolids.map((solid) => String(solid.id)))
   allSolids.forEach((itemRef, index) => {
-    const isBoard = index === 0
+    const isBoard = boardSolidIds.has(String(itemRef.id))
     if (isBoard || solidsWithIntrinsicFaceStyles.has(String(itemRef.id))) {
       return
     }
