@@ -1,0 +1,52 @@
+[
+  {
+    "type": "pcb_board",
+    "pcb_board_id": "pcb_board_0",
+    "center": {
+      "x": -15,
+      "y": 0
+    },
+    "width": 10,
+    "height": 8,
+    "thickness": 1.6,
+    "num_layers": 2,
+    "material": "fr4",
+    "solder_mask_color": "blue"
+  },
+  {
+    "type": "pcb_hole",
+    "pcb_hole_id": "pcb_hole_0",
+    "hole_shape": "circle",
+    "hole_diameter": 2,
+    "x": -15,
+    "y": 0
+  },
+  {
+    "type": "pcb_board",
+    "pcb_board_id": "pcb_board_1",
+    "center": {
+      "x": 0,
+      "y": 0
+    },
+    "width": 10,
+    "height": 8,
+    "thickness": 1.6,
+    "num_layers": 2,
+    "material": "fr4",
+    "solder_mask_color": "#123"
+  },
+  {
+    "type": "pcb_board",
+    "pcb_board_id": "pcb_board_2",
+    "center": {
+      "x": 15,
+      "y": 0
+    },
+    "width": 10,
+    "height": 8,
+    "thickness": 1.6,
+    "num_layers": 2,
+    "material": "fr4",
+    "solder_mask_color": "green"
+  }
+]

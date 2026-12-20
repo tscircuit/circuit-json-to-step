@@ -41,7 +41,7 @@ import {
 import { generateComponentMeshes } from "./mesh-generation"
 import { mergeExternalStepModels } from "./step-model-merger"
 import {
-  PCB_SUBSTRATE_COLOR_RGB,
+  getBoardColorRgb,
   createStyleCache,
   createStyledItem,
   createStyledItems,
@@ -587,7 +587,7 @@ export async function circuitJsonToStep(
   const styleCache = createStyleCache()
   const boardStyledItems = createStyledItems(repo, {
     itemRefs: allFaces,
-    rgb: PCB_SUBSTRATE_COLOR_RGB,
+    rgb: getBoardColorRgb(pcbBoard),
     styleCache,
   })
 

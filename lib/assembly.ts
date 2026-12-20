@@ -39,6 +39,7 @@ import {
   PCB_SUBSTRATE_COLOR_RGB,
   createStyleCache,
   createStyledItems,
+  getBoardColorRgb,
 } from "./step-style-utils"
 import {
   asVector3,
@@ -243,6 +244,7 @@ export async function circuitJsonToAssemblyStep(
       rotation,
     )
   }
+  const pcbBoards = circuitJson.filter((item) => item.type === "pcb_board")
   for (const pcb of pcbSteps)
     addStepChild(
       pcb.id,
@@ -250,15 +252,24 @@ export async function circuitJsonToAssemblyStep(
       pcb.stepText,
       undefined,
       undefined,
-      PCB_SUBSTRATE_COLOR_RGB,
+      getBoardColorRgb(
+        pcbBoards.find((board) => board.pcb_board_id === pcb.id),
+      ),
     )
 
   if (panel) {
+    // The panel is one solid. Like the 3D viewer, color it with the first
+    // board in the panel, unless the panel has no solder mask.
+    const panelBoard = pcbBoards.find(
+      (board) => board.pcb_panel_id === panel.pcb_panel_id,
+    )
     addGeneratedChild(
       generatePanelSolids({ repo, circuitJson, boardThickness }),
       panel.pcb_panel_id,
       "PCB Panel",
-      PCB_SUBSTRATE_COLOR_RGB,
+      panel.covered_with_solder_mask === false
+        ? PCB_SUBSTRATE_COLOR_RGB
+        : getBoardColorRgb(panelBoard),
     )
   }
 
