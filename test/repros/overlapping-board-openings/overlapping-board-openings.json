@@ -1,0 +1,146 @@
+{
+  "twoHoles": [
+    {
+      "type": "pcb_board",
+      "pcb_board_id": "b",
+      "center": { "x": 0, "y": 0 },
+      "width": 20,
+      "height": 10,
+      "thickness": 1.6,
+      "num_layers": 2
+    },
+    {
+      "type": "pcb_hole",
+      "pcb_hole_id": "h1",
+      "hole_shape": "circle",
+      "hole_diameter": 2,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "type": "pcb_hole",
+      "pcb_hole_id": "h2",
+      "hole_shape": "circle",
+      "hole_diameter": 2,
+      "x": 1,
+      "y": 0
+    }
+  ],
+  "threeHoleSlot": [
+    {
+      "type": "pcb_board",
+      "pcb_board_id": "b",
+      "center": { "x": 0, "y": 0 },
+      "width": 20,
+      "height": 10,
+      "thickness": 1.6,
+      "num_layers": 2
+    },
+    {
+      "type": "pcb_hole",
+      "pcb_hole_id": "h1",
+      "hole_shape": "circle",
+      "hole_diameter": 2,
+      "x": -1,
+      "y": 0
+    },
+    {
+      "type": "pcb_hole",
+      "pcb_hole_id": "h2",
+      "hole_shape": "circle",
+      "hole_diameter": 2,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "type": "pcb_hole",
+      "pcb_hole_id": "h3",
+      "hole_shape": "circle",
+      "hole_diameter": 2,
+      "x": 1,
+      "y": 0
+    }
+  ],
+  "keyhole": [
+    {
+      "type": "pcb_board",
+      "pcb_board_id": "b",
+      "center": { "x": 0, "y": 0 },
+      "width": 20,
+      "height": 10,
+      "thickness": 1.6,
+      "num_layers": 2
+    },
+    {
+      "type": "pcb_cutout",
+      "pcb_cutout_id": "c1",
+      "shape": "rect",
+      "center": { "x": 0, "y": 0 },
+      "width": 4,
+      "height": 2
+    },
+    {
+      "type": "pcb_hole",
+      "pcb_hole_id": "h1",
+      "hole_shape": "circle",
+      "hole_diameter": 2,
+      "x": 2,
+      "y": 0
+    }
+  ],
+  "holeAndVia": [
+    {
+      "type": "pcb_board",
+      "pcb_board_id": "b",
+      "center": { "x": 0, "y": 0 },
+      "width": 20,
+      "height": 10,
+      "thickness": 1.6,
+      "num_layers": 2
+    },
+    {
+      "type": "pcb_hole",
+      "pcb_hole_id": "h1",
+      "hole_shape": "circle",
+      "hole_diameter": 2,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "type": "pcb_via",
+      "pcb_via_id": "v1",
+      "x": 0.9,
+      "y": 0,
+      "outer_diameter": 1.0,
+      "hole_diameter": 0.6,
+      "layers": ["top", "bottom"]
+    }
+  ],
+  "lWindow": [
+    {
+      "type": "pcb_board",
+      "pcb_board_id": "b",
+      "center": { "x": 0, "y": 0 },
+      "width": 20,
+      "height": 10,
+      "thickness": 1.6,
+      "num_layers": 2
+    },
+    {
+      "type": "pcb_cutout",
+      "pcb_cutout_id": "c1",
+      "shape": "rect",
+      "center": { "x": -6, "y": 0 },
+      "width": 4,
+      "height": 2
+    },
+    {
+      "type": "pcb_cutout",
+      "pcb_cutout_id": "c2",
+      "shape": "rect",
+      "center": { "x": -5, "y": 1 },
+      "width": 2,
+      "height": 4
+    }
+  ]
+}
