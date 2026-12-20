@@ -24,7 +24,7 @@ function resolveSnapshotPath(
   return { snapshotDir, filePath, baseName }
 }
 
-async function toMatchPngSnapshot(
+export async function toMatchPngSnapshot(
   // biome-ignore lint/suspicious/noExplicitAny: Bun matcher context
   this: any,
   received: Uint8Array | Buffer | ArrayBuffer,
