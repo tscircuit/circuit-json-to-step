@@ -47,18 +47,12 @@ import {
   createStyledItems,
 } from "./step-style-utils"
 import { VERSION } from "./version"
-import { createLineEdge, createPillHoleGeometry } from "./pill-geometry"
-import { createCircularHoleGeometry } from "./circular-hole-geometry"
-import { createRectangularHoleGeometry } from "./rectangular-hole-geometry"
-import { getOvalHolePoints } from "./oval-hole-geometry"
+import { createLineEdge } from "./pill-geometry"
 import { circuitJsonToAssemblyStep } from "./assembly"
 import { selectBoardGeometry } from "./select-board-geometry"
 import { isThroughVia } from "./is-through-via"
-import {
-  applyCutoutsToBoardOutline,
-  createHoleGeometryFromSegments,
-  getCutoutBoundarySegments,
-} from "./cutout-geometry"
+import { applyCutoutsToBoardOutline } from "./cutout-geometry"
+import { collectBoardHoleGeometries } from "./board-openings/collect-board-hole-geometries"
 
 type Hole = Extract<
   CircuitJson[number],
@@ -377,131 +371,17 @@ export async function circuitJsonToStep(
     ),
   )
 
-  function getHoleCoordinate(
-    coordinate: number | { value: number } | undefined,
-  ): number {
-    if (typeof coordinate === "number") return coordinate
-    return coordinate?.value ?? 0
-  }
-
-  const sharedHoleGeometries: SharedHoleGeometry[] = []
-  for (const hole of holes) {
-    const holeShape = hole.hole_shape ?? hole.shape
-    const isRoundPillDrill =
-      (holeShape === "pill" ||
-        holeShape === "rotated_pill" ||
-        (holeShape === "oval" && hole.type === "pcb_plated_hole")) &&
-      "hole_width" in hole &&
-      "hole_height" in hole &&
-      hole.hole_width === hole.hole_height
-    if (
-      holeShape === "circle" ||
-      holeShape === "circular_hole_with_rect_pad" ||
-      isRoundPillDrill
-    ) {
-      const circularGeometry = createCircularHoleGeometry({
-        repo,
-        hole: isRoundPillDrill
-          ? { ...hole, hole_diameter: hole.hole_width }
-          : hole,
-        zMin: -halfBoardThickness,
-        zMax: halfBoardThickness,
-        zDir,
-      })
-      if (circularGeometry) {
-        sharedHoleGeometries.push(circularGeometry)
-      }
-    } else if (hole.type === "pcb_hole" && hole.hole_shape === "rect") {
-      sharedHoleGeometries.push(
-        createRectangularHoleGeometry({
-          repo,
-          hole,
-          zMin: -halfBoardThickness,
-          zMax: halfBoardThickness,
-        }),
-      )
-    } else if (hole.type === "pcb_hole" && hole.hole_shape === "oval") {
-      sharedHoleGeometries.push(
-        createHoleGeometryFromSegments({
-          repo,
-          segments: getCutoutBoundarySegments({
-            shape: "polygon",
-            points: getOvalHolePoints(hole),
-          })!,
-          zMin: -halfBoardThickness,
-          zMax: halfBoardThickness,
-        }),
-      )
-    } else if (holeShape === "rotated_pill" || holeShape === "pill") {
-      sharedHoleGeometries.push(
-        createPillHoleGeometry({
-          repo,
-          hole,
-          zMin: -halfBoardThickness,
-          zMax: halfBoardThickness,
-          zDir,
-        }),
-      )
-    } else if (holeShape === "oval" && hole.type === "pcb_plated_hole") {
-      // pcb_plated_hole with shape "oval" has no hole_shape, so it reaches here
-      // on `shape` alone. Non-plated ovals are ellipses, handled above.
-      sharedHoleGeometries.push(
-        createPillHoleGeometry({
-          repo,
-          hole,
-          zMin: -halfBoardThickness,
-          zMax: halfBoardThickness,
-          zDir,
-        }),
-      )
-    }
-  }
-
-  // Through vias are round drills; blind and buried vias were filtered out.
-  for (const via of throughVias) {
-    const circularGeometry = createCircularHoleGeometry({
+  const sharedHoleGeometries: SharedHoleGeometry[] = collectBoardHoleGeometries(
+    {
       repo,
-      hole: via,
+      holes,
+      throughVias,
+      internalCutouts,
       zMin: -halfBoardThickness,
       zMax: halfBoardThickness,
       zDir,
-    })
-    if (circularGeometry) {
-      sharedHoleGeometries.push(circularGeometry)
-    }
-  }
-
-  // pcb_cutouts remove board material just like holes do
-  for (const cutout of internalCutouts) {
-    if (cutout.shape === "circle") {
-      const circularGeometry = createCircularHoleGeometry({
-        repo,
-        hole: {
-          x: cutout.center.x,
-          y: cutout.center.y,
-          hole_diameter: cutout.radius * 2,
-        },
-        zMin: -halfBoardThickness,
-        zMax: halfBoardThickness,
-        zDir,
-      })
-      if (circularGeometry) {
-        sharedHoleGeometries.push(circularGeometry)
-      }
-      continue
-    }
-    const segments = getCutoutBoundarySegments(cutout)
-    if (segments?.length) {
-      sharedHoleGeometries.push(
-        createHoleGeometryFromSegments({
-          repo,
-          segments,
-          zMin: -halfBoardThickness,
-          zMax: halfBoardThickness,
-        }),
-      )
-    }
-  }
+    },
+  )
 
   // Create holes in bottom and top faces from the shared boundary loops.
   const bottomHoleLoops: Ref<FaceBound>[] = []
