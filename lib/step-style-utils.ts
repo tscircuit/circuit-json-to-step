@@ -1,3 +1,4 @@
+import Color from "color"
 import type { Entity, Ref, Repository } from "stepts"
 import {
   ColourRgb,
@@ -11,6 +12,64 @@ import {
 } from "stepts"
 
 export const PCB_SUBSTRATE_COLOR_RGB: [number, number, number] = [0.2, 0.6, 0.2]
+
+// Colors of the non-green solderMaskColor presets, as the 3D viewer shows them
+// (tscircuit/3d-viewer src/utils/soldermask-color.ts).
+const SOLDER_MASK_PRESET_HEX: Record<string, string> = {
+  red: "#650202",
+  blue: "#003f7d",
+  purple: "#4c1d69",
+  black: "#071014",
+  white: "#dddddd",
+  yellow: "#dcc84a",
+}
+
+const MAX_COLOR_LENGTH = 64
+
+/**
+ * Color of a board in STEP: its solder_mask_color, as a preset name or any
+ * CSS color the color package parses (#rrggbb, rgb(), hsl(), color names).
+ * A green, missing, "not_specified", transparent, over-long or unparseable
+ * mask color keeps the default green substrate color, as before
+ * solder_mask_color was read.
+ */
+export function getBoardColorRgb(board?: {
+  solder_mask_color?: unknown
+}): [number, number, number] {
+  const maskColor = board?.solder_mask_color
+  if (typeof maskColor !== "string") return PCB_SUBSTRATE_COLOR_RGB
+  const requested = maskColor.trim().toLowerCase()
+  // CSS colors are short. Longer strings are not parsed at all, because the
+  // color package's regular expressions slow down sharply on long input.
+  if (
+    requested === "green" ||
+    requested === "not_specified" ||
+    requested.length > MAX_COLOR_LENGTH
+  )
+    return PCB_SUBSTRATE_COLOR_RGB
+  const css = Object.hasOwn(SOLDER_MASK_PRESET_HEX, requested)
+    ? SOLDER_MASK_PRESET_HEX[requested]!
+    : requested
+  let color: ReturnType<typeof Color>
+  try {
+    color = Color(css)
+  } catch {
+    // Not a color: keep the default, as the export did before.
+    return PCB_SUBSTRATE_COLOR_RGB
+  }
+  // A fully transparent mask has no color to show.
+  if (color.alpha() === 0) return PCB_SUBSTRATE_COLOR_RGB
+  const [r, g, b] = color.rgb().unitArray()
+  // Values such as "rgb(.%, .%, .%)" parse to NaN channels.
+  if (![r, g, b].every(Number.isFinite)) return PCB_SUBSTRATE_COLOR_RGB
+  // Round to 8 bits per channel. A tiny channel such as 4e-7 would otherwise
+  // be written in exponent notation, which STEP readers reject.
+  return [r!, g!, b!].map((channel) => Math.round(channel * 255) / 255) as [
+    number,
+    number,
+    number,
+  ]
+}
 
 export type StyleCache = Map<string, Ref<PresentationStyleAssignment>>
 
