@@ -337,7 +337,8 @@ async function toMatchStepSnapshot(
 
   const png = await renderStepToPNG(received, opts)
   // Delegate to existing PNG matcher for snapshot compare/update UX
-  return await expect(png).toMatchPngSnapshot(testPathOriginal, pngName)
+  await expect(png).toMatchPngSnapshot(testPathOriginal, pngName)
+  return { pass: true, message: () => "STEP snapshot matches" }
 }
 
 expect.extend({

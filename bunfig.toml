@@ -1,5 +1,5 @@
 [test]
-preload = ["./test/fixtures/step-snapshot.ts", "./test/fixtures/bun15-step-snapshot-compat.ts"]
+preload = ["./test/fixtures/step-snapshot.ts"]
 
 [install.lockfile]
 save = false
