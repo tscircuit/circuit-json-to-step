@@ -79,12 +79,17 @@ export async function circuitJsonToAssemblyStep(
   ) {
     throw new Error("No assembly geometry found to export")
   }
+  const modeledPartIds = new Set(
+    models.map((model) => model.source_component_id),
+  )
+  const partsById = new Map<string, (typeof parts)[number]>()
   for (const part of parts) {
+    if (!partsById.has(part.source_component_id)) {
+      partsById.set(part.source_component_id, part)
+    }
     if (
       ["printedpart", "part"].includes(part.ftype) &&
-      !models.some(
-        (model) => model.source_component_id === part.source_component_id,
-      )
+      !modeledPartIds.has(part.source_component_id)
     ) {
       throw new Error(`Part "${part.name}" needs CAD geometry for STEP export`)
     }
@@ -272,9 +277,7 @@ export async function circuitJsonToAssemblyStep(
     >
   >()
   for (const model of models) {
-    const part = parts.find(
-      (item) => item.source_component_id === model.source_component_id,
-    )
+    const part = partsById.get(model.source_component_id)
     const name = part?.name ?? model.cad_component_id
     if (model.model_jscad) {
       const modelOrigin = asVector3(model.model_origin_position)
