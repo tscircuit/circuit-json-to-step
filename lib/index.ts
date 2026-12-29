@@ -35,6 +35,7 @@ import {
   AdvancedBrepShapeRepresentation,
   ShapeRepresentation,
   ShapeDefinitionRepresentation,
+  stepStr,
   type Entity,
   type Ref,
 } from "stepts"
@@ -255,7 +256,7 @@ export async function circuitJsonToStep(
   )
   const geomContext = repo.add(
     new Unknown("", [
-      `( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((${uncertainty})) GLOBAL_UNIT_ASSIGNED_CONTEXT((${lengthUnit},${angleUnit},${solidAngleUnit})) REPRESENTATION_CONTEXT('${productName}','3D') )`,
+      `( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((${uncertainty})) GLOBAL_UNIT_ASSIGNED_CONTEXT((${lengthUnit},${angleUnit},${solidAngleUnit})) REPRESENTATION_CONTEXT(${stepStr(productName)},'3D') )`,
     ]),
   )
 
