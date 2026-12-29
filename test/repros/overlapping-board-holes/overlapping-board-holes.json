@@ -1,0 +1,538 @@
+[
+  {
+    "type": "pcb_hole",
+    "pcb_hole_id": "pcb_hole_0",
+    "hole_shape": "circle",
+    "pcb_component_id": "pcb_component_21",
+    "x": 32.18899999999999,
+    "y": -16.049999999999997,
+    "hole_diameter": 1.7
+  },
+  {
+    "type": "pcb_hole",
+    "pcb_hole_id": "pcb_hole_1",
+    "hole_shape": "circle",
+    "pcb_component_id": "pcb_component_21",
+    "x": 32.18899999999999,
+    "y": -13.549999999999997,
+    "hole_diameter": 1.7
+  },
+  {
+    "type": "pcb_plated_hole",
+    "pcb_plated_hole_id": "pcb_plated_hole_0",
+    "shape": "circle",
+    "pcb_component_id": "pcb_component_21",
+    "pcb_port_id": "pcb_port_375",
+    "x": 25.00999999999999,
+    "y": -13.549999999999997,
+    "port_hints": ["1"],
+    "hole_diameter": 1.3,
+    "outer_diameter": 2,
+    "layers": ["top", "inner1", "inner2", "inner3", "inner4", "bottom"]
+  },
+  {
+    "type": "pcb_plated_hole",
+    "pcb_plated_hole_id": "pcb_plated_hole_1",
+    "shape": "circle",
+    "pcb_component_id": "pcb_component_21",
+    "pcb_port_id": "pcb_port_376",
+    "x": 25.00999999999999,
+    "y": -16.049999999999997,
+    "port_hints": ["2"],
+    "hole_diameter": 1.3,
+    "outer_diameter": 2,
+    "layers": ["top", "inner1", "inner2", "inner3", "inner4", "bottom"]
+  },
+  {
+    "type": "pcb_hole",
+    "pcb_hole_id": "pcb_hole_2",
+    "hole_shape": "circle",
+    "pcb_component_id": "pcb_component_39",
+    "x": 30.13499999999999,
+    "y": -4.654921999999999,
+    "hole_diameter": 0.63
+  },
+  {
+    "type": "pcb_hole",
+    "pcb_hole_id": "pcb_hole_3",
+    "hole_shape": "circle",
+    "pcb_component_id": "pcb_component_39",
+    "x": 30.069999999999993,
+    "y": 2.5460779999999943,
+    "hole_diameter": 0.88
+  },
+  {
+    "type": "pcb_plated_hole",
+    "pcb_plated_hole_id": "pcb_plated_hole_2",
+    "shape": "pill",
+    "pcb_component_id": "pcb_component_39",
+    "pcb_port_id": "pcb_port_433",
+    "x": 33.18299999999999,
+    "y": -5.374921999999998,
+    "port_hints": ["SH"],
+    "hole_width": 0.75,
+    "hole_height": 2.05,
+    "outer_width": 1.3,
+    "outer_height": 2.6,
+    "ccw_rotation": 90,
+    "layers": ["top", "inner1", "inner2", "inner3", "inner4", "bottom"]
+  },
+  {
+    "type": "pcb_plated_hole",
+    "pcb_plated_hole_id": "pcb_plated_hole_3",
+    "shape": "hole_with_polygon_pad",
+    "pcb_component_id": "pcb_component_39",
+    "pcb_port_id": "pcb_port_434",
+    "x": 28.129999999999995,
+    "y": -5.373921999999993,
+    "port_hints": ["SH"],
+    "hole_shape": "pill",
+    "hole_offset_x": 0,
+    "hole_offset_y": 0,
+    "pad_outline": [
+      {
+        "x": 0.05000000000001137,
+        "y": 0.5999999999999943
+      },
+      {
+        "x": 0.09186625711879515,
+        "y": 0.8104758878008056
+      },
+      {
+        "x": 0.21109127034739572,
+        "y": 0.9889087296526071
+      },
+      {
+        "x": 0.38952411219921146,
+        "y": 1.1081337428812077
+      },
+      {
+        "x": 0.5999999999999943,
+        "y": 1.1500000000000057
+      },
+      {
+        "x": 0.8104758878008056,
+        "y": 1.1081337428812077
+      },
+      {
+        "x": 0.9889087296525929,
+        "y": 0.9889087296526071
+      },
+      {
+        "x": 1.1081337428811935,
+        "y": 0.8104758878008056
+      },
+      {
+        "x": 1.1500000000000057,
+        "y": 0.5999999999999943
+      },
+      {
+        "x": 1.1500000000000057,
+        "y": 0
+      },
+      {
+        "x": 1.1081337428811935,
+        "y": -0.21047588780079707
+      },
+      {
+        "x": 1.1043277195067844,
+        "y": -0.2296100594190591
+      },
+      {
+        "x": 0.9742640687119319,
+        "y": -0.4242640687119348
+      },
+      {
+        "x": 0.779610059419042,
+        "y": -0.5543277195067731
+      },
+      {
+        "x": 0.5500000000000114,
+        "y": -0.5999999999999943
+      },
+      {
+        "x": 0,
+        "y": -0.5999999999999943
+      },
+      {
+        "x": -0.5500000000000114,
+        "y": -0.5999999999999943
+      },
+      {
+        "x": -0.779610059419042,
+        "y": -0.5543277195067731
+      },
+      {
+        "x": -0.9742640687119319,
+        "y": -0.4242640687119348
+      },
+      {
+        "x": -1.1043277195067844,
+        "y": -0.2296100594190591
+      },
+      {
+        "x": -1.1500000000000057,
+        "y": 0
+      },
+      {
+        "x": -1.1043277195067844,
+        "y": 0.2296100594190591
+      },
+      {
+        "x": -0.9742640687119319,
+        "y": 0.4242640687119348
+      },
+      {
+        "x": -0.779610059419042,
+        "y": 0.5543277195067731
+      },
+      {
+        "x": -0.5500000000000114,
+        "y": 0.5999999999999943
+      },
+      {
+        "x": 0,
+        "y": 0.5999999999999943
+      }
+    ],
+    "layers": ["top", "inner1", "inner2", "inner3", "inner4", "bottom"],
+    "hole_width": 1.9,
+    "hole_height": 0.6
+  },
+  {
+    "type": "pcb_plated_hole",
+    "pcb_plated_hole_id": "pcb_plated_hole_4",
+    "shape": "pill",
+    "pcb_component_id": "pcb_component_39",
+    "pcb_port_id": "pcb_port_435",
+    "x": 28.72999999999999,
+    "y": -5.043921999999995,
+    "port_hints": ["SH"],
+    "hole_width": 0.7,
+    "hole_height": 1.25,
+    "outer_width": 1,
+    "outer_height": 1.55,
+    "ccw_rotation": 180,
+    "layers": ["top", "inner1", "inner2", "inner3", "inner4", "bottom"]
+  },
+  {
+    "type": "pcb_plated_hole",
+    "pcb_plated_hole_id": "pcb_plated_hole_5",
+    "shape": "hole_with_polygon_pad",
+    "pcb_component_id": "pcb_component_39",
+    "pcb_port_id": "pcb_port_436",
+    "x": 28.129999999999995,
+    "y": 3.266077999999993,
+    "port_hints": ["SH"],
+    "hole_shape": "pill",
+    "hole_offset_x": 0,
+    "hole_offset_y": 0,
+    "pad_outline": [
+      {
+        "x": 1.1500000000000057,
+        "y": 0
+      },
+      {
+        "x": 1.1500000000000057,
+        "y": -0.5999999999999943
+      },
+      {
+        "x": 1.1081337428811935,
+        "y": -0.8104758878008056
+      },
+      {
+        "x": 0.9889087296525929,
+        "y": -0.9889087296526071
+      },
+      {
+        "x": 0.8104758878008056,
+        "y": -1.1081337428812077
+      },
+      {
+        "x": 0.5999999999999943,
+        "y": -1.1500000000000057
+      },
+      {
+        "x": 0.38952411219921146,
+        "y": -1.1081337428812077
+      },
+      {
+        "x": 0.21109127034739572,
+        "y": -0.9889087296526071
+      },
+      {
+        "x": 0.09186625711879515,
+        "y": -0.8104758878008056
+      },
+      {
+        "x": 0.05000000000001137,
+        "y": -0.5999999999999943
+      },
+      {
+        "x": 0,
+        "y": -0.5999999999999943
+      },
+      {
+        "x": -0.5500000000000114,
+        "y": -0.5999999999999943
+      },
+      {
+        "x": -0.779610059419042,
+        "y": -0.5543277195067731
+      },
+      {
+        "x": -0.9742640687119319,
+        "y": -0.4242640687119348
+      },
+      {
+        "x": -1.1043277195067844,
+        "y": -0.2296100594190591
+      },
+      {
+        "x": -1.1500000000000057,
+        "y": 0
+      },
+      {
+        "x": -1.1043277195067844,
+        "y": 0.2296100594190591
+      },
+      {
+        "x": -0.9742640687119319,
+        "y": 0.4242640687119348
+      },
+      {
+        "x": -0.779610059419042,
+        "y": 0.5543277195067731
+      },
+      {
+        "x": -0.5500000000000114,
+        "y": 0.5999999999999943
+      },
+      {
+        "x": 0,
+        "y": 0.5999999999999943
+      },
+      {
+        "x": 0.5500000000000114,
+        "y": 0.5999999999999943
+      },
+      {
+        "x": 0.779610059419042,
+        "y": 0.5543277195067731
+      },
+      {
+        "x": 0.9742640687119319,
+        "y": 0.4242640687119348
+      },
+      {
+        "x": 1.1043277195067844,
+        "y": 0.2296100594190591
+      },
+      {
+        "x": 1.1081337428811935,
+        "y": 0.21047588780079707
+      }
+    ],
+    "layers": ["top", "inner1", "inner2", "inner3", "inner4", "bottom"],
+    "hole_width": 1.9,
+    "hole_height": 0.6
+  },
+  {
+    "type": "pcb_plated_hole",
+    "pcb_plated_hole_id": "pcb_plated_hole_6",
+    "shape": "pill",
+    "pcb_component_id": "pcb_component_39",
+    "pcb_port_id": "pcb_port_437",
+    "x": 28.72999999999999,
+    "y": 2.936077999999995,
+    "port_hints": ["SH"],
+    "hole_width": 0.7,
+    "hole_height": 1.25,
+    "outer_width": 1,
+    "outer_height": 1.55,
+    "ccw_rotation": 0,
+    "layers": ["top", "inner1", "inner2", "inner3", "inner4", "bottom"]
+  },
+  {
+    "type": "pcb_plated_hole",
+    "pcb_plated_hole_id": "pcb_plated_hole_7",
+    "shape": "pill",
+    "pcb_component_id": "pcb_component_39",
+    "pcb_port_id": "pcb_port_438",
+    "x": 33.18299999999999,
+    "y": 3.266077999999993,
+    "port_hints": ["SH"],
+    "hole_width": 0.75,
+    "hole_height": 2.05,
+    "outer_width": 1.3,
+    "outer_height": 2.6,
+    "ccw_rotation": 90,
+    "layers": ["top", "inner1", "inner2", "inner3", "inner4", "bottom"]
+  },
+  {
+    "type": "pcb_plated_hole",
+    "pcb_plated_hole_id": "pcb_plated_hole_8",
+    "shape": "circle",
+    "pcb_component_id": "pcb_component_44",
+    "pcb_port_id": "pcb_port_450",
+    "x": 31,
+    "y": 21,
+    "port_hints": ["1"],
+    "hole_diameter": 3,
+    "outer_diameter": 6,
+    "layers": ["top", "inner1", "inner2", "inner3", "inner4", "bottom"]
+  },
+  {
+    "type": "pcb_hole",
+    "pcb_hole_id": "pcb_hole_4",
+    "hole_shape": "circle",
+    "pcb_component_id": "pcb_component_52",
+    "x": -28.299000000000007,
+    "y": -22.501999999999995,
+    "hole_diameter": 2
+  },
+  {
+    "type": "pcb_hole",
+    "pcb_hole_id": "pcb_hole_5",
+    "hole_shape": "circle",
+    "pcb_component_id": "pcb_component_52",
+    "x": 14.300999999999988,
+    "y": -22.501999999999995,
+    "hole_diameter": 2
+  },
+  {
+    "type": "pcb_plated_hole",
+    "pcb_plated_hole_id": "pcb_plated_hole_9",
+    "shape": "circle",
+    "pcb_component_id": "pcb_component_65",
+    "pcb_port_id": "pcb_port_664",
+    "x": -31,
+    "y": 21,
+    "port_hints": ["1"],
+    "hole_diameter": 3,
+    "outer_diameter": 6,
+    "layers": ["top", "inner1", "inner2", "inner3", "inner4", "bottom"]
+  },
+  {
+    "type": "pcb_plated_hole",
+    "pcb_plated_hole_id": "pcb_plated_hole_10",
+    "shape": "circle",
+    "pcb_component_id": "pcb_component_68",
+    "pcb_port_id": "pcb_port_709",
+    "x": 31,
+    "y": -21,
+    "port_hints": ["1"],
+    "hole_diameter": 3,
+    "outer_diameter": 6,
+    "layers": ["top", "inner1", "inner2", "inner3", "inner4", "bottom"]
+  },
+  {
+    "type": "pcb_board",
+    "center": {
+      "x": 0,
+      "y": 0
+    },
+    "outline": [
+      {
+        "x": -11.049999999999997,
+        "y": -25
+      },
+      {
+        "x": 35,
+        "y": -25
+      },
+      {
+        "x": 35,
+        "y": 25
+      },
+      {
+        "x": -35,
+        "y": 25
+      },
+      {
+        "x": -35,
+        "y": -25
+      },
+      {
+        "x": -12.950000000000003,
+        "y": -25
+      },
+      {
+        "x": -12.950552000000002,
+        "y": -19.976051999999996
+      },
+      {
+        "x": -12.932297017217522,
+        "y": -19.79070604938802
+      },
+      {
+        "x": -12.87823359762119,
+        "y": -19.612482839714872
+      },
+      {
+        "x": -12.790439368106973,
+        "y": -19.44823138897955
+      },
+      {
+        "x": -12.672288211679543,
+        "y": -19.304263788320554
+      },
+      {
+        "x": -12.528320611020462,
+        "y": -19.186112631893238
+      },
+      {
+        "x": -12.36406916028507,
+        "y": -19.098318402379164
+      },
+      {
+        "x": -12.185845950611892,
+        "y": -19.044254982782974
+      },
+      {
+        "x": -12.000499999999889,
+        "y": -19.026000000000636
+      },
+      {
+        "x": -11.815154049387885,
+        "y": -19.044254982782974
+      },
+      {
+        "x": -11.636930839714708,
+        "y": -19.098318402379164
+      },
+      {
+        "x": -11.472679388979316,
+        "y": -19.186112631893238
+      },
+      {
+        "x": -11.328711788320234,
+        "y": -19.304263788320554
+      },
+      {
+        "x": -11.210560631892804,
+        "y": -19.44823138897955
+      },
+      {
+        "x": -11.122766402378588,
+        "y": -19.612482839714872
+      },
+      {
+        "x": -11.068702982782256,
+        "y": -19.79070604938802
+      },
+      {
+        "x": -11.050447999999776,
+        "y": -19.976051999999996
+      },
+      {
+        "x": -11.049999999999997,
+        "y": -25
+      }
+    ],
+    "width": 70,
+    "height": 50,
+    "num_layers": 6,
+    "pcb_board_id": "pcb_board_0"
+  }
+]
