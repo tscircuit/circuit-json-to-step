@@ -50,8 +50,10 @@ import { VERSION } from "./version"
 import { createLineEdge, createPillHoleGeometry } from "./pill-geometry"
 import { createCircularHoleGeometry } from "./circular-hole-geometry"
 import { createRectangularHoleGeometry } from "./rectangular-hole-geometry"
+import { getOvalHolePoints } from "./oval-hole-geometry"
 import { circuitJsonToAssemblyStep } from "./assembly"
 import { selectBoardGeometry } from "./select-board-geometry"
+import { isThroughVia } from "./is-through-via"
 import {
   applyCutoutsToBoardOutline,
   createHoleGeometryFromSegments,
@@ -173,6 +175,7 @@ export async function circuitJsonToStep(
     (item): item is RuntimeHole =>
       item.type === "pcb_hole" || item.type === "pcb_plated_hole",
   )
+  const throughVias = circuitJson.filter(isThroughVia)
   const cutouts = circuitJson.filter((item) => item.type === "pcb_cutout")
 
   // Get dimensions from pcb_board or options
@@ -357,7 +360,9 @@ export async function circuitJsonToStep(
   const bottomLoop = repo.add(
     new EdgeLoop(
       "",
-      bottomEdges.map((edge) => repo.add(new OrientedEdge("", edge, true))),
+      [...bottomEdges]
+        .reverse()
+        .map((edge) => repo.add(new OrientedEdge("", edge, false))),
     ),
   )
 
@@ -389,7 +394,11 @@ export async function circuitJsonToStep(
       "hole_width" in hole &&
       "hole_height" in hole &&
       hole.hole_width === hole.hole_height
-    if (holeShape === "circle" || isRoundPillDrill) {
+    if (
+      holeShape === "circle" ||
+      holeShape === "circular_hole_with_rect_pad" ||
+      isRoundPillDrill
+    ) {
       const circularGeometry = createCircularHoleGeometry({
         repo,
         hole: isRoundPillDrill
@@ -411,6 +420,18 @@ export async function circuitJsonToStep(
           zMax: halfBoardThickness,
         }),
       )
+    } else if (hole.type === "pcb_hole" && hole.hole_shape === "oval") {
+      sharedHoleGeometries.push(
+        createHoleGeometryFromSegments({
+          repo,
+          segments: getCutoutBoundarySegments({
+            shape: "polygon",
+            points: getOvalHolePoints(hole),
+          })!,
+          zMin: -halfBoardThickness,
+          zMax: halfBoardThickness,
+        }),
+      )
     } else if (holeShape === "rotated_pill" || holeShape === "pill") {
       sharedHoleGeometries.push(
         createPillHoleGeometry({
@@ -423,8 +444,7 @@ export async function circuitJsonToStep(
       )
     } else if (holeShape === "oval" && hole.type === "pcb_plated_hole") {
       // pcb_plated_hole with shape "oval" has no hole_shape, so it reaches here
-      // on `shape` alone. Gated to plated holes: the non-plated oval variant
-      // falls through today and routing it would change pcb_hole output.
+      // on `shape` alone. Non-plated ovals are ellipses, handled above.
       sharedHoleGeometries.push(
         createPillHoleGeometry({
           repo,
@@ -434,6 +454,20 @@ export async function circuitJsonToStep(
           zDir,
         }),
       )
+    }
+  }
+
+  // Through vias are round drills; blind and buried vias were filtered out.
+  for (const via of throughVias) {
+    const circularGeometry = createCircularHoleGeometry({
+      repo,
+      hole: via,
+      zMin: -halfBoardThickness,
+      zMax: halfBoardThickness,
+      zDir,
+    })
+    if (circularGeometry) {
+      sharedHoleGeometries.push(circularGeometry)
     }
   }
 
